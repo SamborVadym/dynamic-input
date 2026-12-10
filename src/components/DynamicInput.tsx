@@ -13,7 +13,7 @@ type DynamicInputProps = {
 const keepInputFocus = (event: MouseEvent) => event.preventDefault()
 
 export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text here...', onChange }: DynamicInputProps) => {
-  const { segments, inputText, isEmpty, inputRef, addTag, removeTag, clear, focusInput, handleTextChange, handleKeyDown } =
+  const { segments, inputText, isEmpty, autoSized, inputRef, addTag, removeTag, clear, focusInput, handleTextChange, handleKeyDown } =
     useDynamicInput(onChange)
 
   return (
@@ -42,14 +42,15 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
             </span>
           ),
         )}
-        <input
+        {/* Textarea instead of <input> so typed text wraps and the field grows with it. */}
+        <textarea
           ref={inputRef}
-          type="text"
+          rows={1}
           aria-label="Text"
           value={inputText}
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
-          className={`${segments.length === 0 ? 'w-full' : 'w-48'} max-w-full outline-none`}
+          className={`${segments.length === 0 || !autoSized ? 'w-full' : 'min-w-[2ch]'} max-w-full resize-none overflow-hidden align-top whitespace-pre-wrap outline-none [field-sizing:content] [overflow-wrap:anywhere]`}
           placeholder={segments.length === 0 ? placeholder : undefined}
           autoFocus
         />
