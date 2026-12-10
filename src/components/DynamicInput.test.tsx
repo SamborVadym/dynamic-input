@@ -149,4 +149,14 @@ describe('DynamicInput', () => {
     expect(value()).toBe('{{React}}{{React}}{{CSS}}')
     expect(screen.getAllByRole('button', { name: 'Remove React' })).toHaveLength(2)
   })
+
+  it('renders committed text so that it wraps inside the field', async () => {
+    const { user, input } = setup()
+    const long = 'a'.repeat(300)
+    await user.type(input, `${long} `)
+    await user.click(screen.getByRole('button', { name: 'CSS' }))
+    const text = screen.getByText(long, { exact: false, selector: 'span' })
+    expect(text).toHaveClass('whitespace-pre-wrap')
+    expect(text).not.toHaveClass('whitespace-pre')
+  })
 })

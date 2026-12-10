@@ -19,12 +19,12 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
   return (
     <div>
       <div
-        className="flex flex-wrap items-center gap-x-1 gap-y-2 rounded-lg border border-gray-300 px-2 py-4 focus-within:border-gray-500"
+        className="min-w-0 rounded-lg border border-gray-300 px-2 py-4 leading-9 focus-within:border-gray-500"
         onClick={focusInput}
       >
         {segments.map((segment) =>
           segment.type === 'tag' ? (
-            <span key={segment.id} className="flex items-center rounded-full bg-gray-300 px-2 py-1">
+            <span key={segment.id} className="mx-0.5 inline-flex items-center rounded-full bg-gray-300 px-2 py-1 align-middle leading-normal">
               {segment.value}
               <button
                 type="button"
@@ -36,7 +36,8 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
               </button>
             </span>
           ) : (
-            <span key={segment.id} className="whitespace-pre">
+            // Inline text wraps like normal prose; long words break instead of overflowing.
+            <span key={segment.id} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
               {segment.value}
             </span>
           ),
@@ -48,7 +49,7 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
           value={inputText}
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
-          className="min-w-24 flex-grow outline-none"
+          className={`${segments.length === 0 ? 'w-full' : 'w-48'} max-w-full outline-none`}
           placeholder={segments.length === 0 ? placeholder : undefined}
           autoFocus
         />
