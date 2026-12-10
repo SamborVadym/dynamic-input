@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react'
 import type { ClipboardEvent, FormEvent, KeyboardEvent } from 'react'
-import { toTemplate } from '../lib/segments'
-import type { Segment } from '../types'
-import { useDynamicInput } from './useDynamicInput'
+import { toTemplate } from '../../src/lib/segments'
+import type { Segment } from '../../src/types'
+import { useDynamicInput } from '../../src/hooks/useDynamicInput'
 
 // Without a rendered element the hook treats the caret as being at the end of the typed text.
 const inputEvent = (textContent: string) => ({ currentTarget: { textContent } }) as FormEvent<HTMLSpanElement>

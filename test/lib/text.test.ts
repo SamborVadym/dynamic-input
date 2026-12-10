@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { insertAt, sanitizeInput } from './text'
+import { insertAt, sanitizeInput } from '../../src/lib/text'
 
 describe('sanitizeInput', () => {
   it('turns line breaks into spaces', () => {
