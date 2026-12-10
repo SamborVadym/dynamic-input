@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, jest } from '@jest/globals'
 import { App } from '../App'
 import { toTemplate } from '../lib/segments'
 import type { Segment } from '../types'
@@ -70,11 +70,83 @@ describe('DynamicInput', () => {
   })
 
   it('accepts custom tags and reports changes', async () => {
-    const onChange = vi.fn<(value: Segment[]) => void>()
+    const onChange = jest.fn<(value: Segment[]) => void>()
     const user = userEvent.setup()
     render(<DynamicInput tags={['Foo']} onChange={onChange} />)
     await user.click(screen.getByRole('button', { name: 'Foo' }))
     expect(screen.queryByRole('button', { name: 'React' })).not.toBeInTheDocument()
     expect(toTemplate(onChange.mock.lastCall?.[0] ?? [])).toBe('{{Foo}}')
+  })
+
+  it('focuses the input on mount and when the field area is clicked', async () => {
+    const { user, input } = setup()
+    expect(input).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Clear all' }))
+    input.blur()
+    await user.click(screen.getByText('Dynamic Input Component'))
+    expect(input).not.toHaveFocus()
+    await user.click(input.parentElement as HTMLElement)
+    expect(input).toHaveFocus()
+  })
+
+  it('shows the placeholder only while there are no segments', async () => {
+    const { user, input } = setup()
+    expect(input).toHaveAttribute('placeholder', 'Type text here...')
+    await user.click(screen.getByRole('button', { name: 'React' }))
+    expect(input).not.toHaveAttribute('placeholder')
+  })
+
+  it('uses a custom placeholder', () => {
+    render(<DynamicInput placeholder="Write a message" />)
+    expect(screen.getByRole('textbox', { name: 'Text' })).toHaveAttribute('placeholder', 'Write a message')
+  })
+
+  it('renders the default tags', () => {
+    render(<DynamicInput />)
+    const group = screen.getByRole('group', { name: 'Insert tag' })
+    expect(Array.from(group.querySelectorAll('button')).map((button) => button.textContent)).toEqual([
+      'React',
+      'Next.js',
+      'Tailwind',
+      'JavaScript',
+      'CSS',
+    ])
+  })
+
+  it('keeps whitespace around tags', async () => {
+    const { user, input, value } = setup()
+    await user.type(input, 'a  ')
+    await user.click(screen.getByRole('button', { name: 'CSS' }))
+    await user.type(input, '  b')
+    expect(value()).toBe('a  {{CSS}}  b')
+  })
+
+  it('removing a tag between texts merges them into one chunk', async () => {
+    const { user, input, value } = setup()
+    await user.type(input, 'one ')
+    await user.click(screen.getByRole('button', { name: 'React' }))
+    await user.type(input, 'two')
+    await user.click(screen.getByRole('button', { name: 'CSS' }))
+    await user.click(screen.getByRole('button', { name: 'Remove React' }))
+    expect(value()).toBe('one two{{CSS}}')
+    expect(screen.getByText('one two')).toBeInTheDocument()
+  })
+
+  it('backspace in the middle of the text edits text normally', async () => {
+    const { user, input, value } = setup()
+    await user.click(screen.getByRole('button', { name: 'React' }))
+    await user.type(input, 'abc')
+    await user.keyboard('{Backspace}')
+    expect(value()).toBe('{{React}}ab')
+    expect(screen.getByRole('button', { name: 'Remove React' })).toBeInTheDocument()
+  })
+
+  it('inserts several tags in a row', async () => {
+    const { user, value } = setup()
+    await user.click(screen.getByRole('button', { name: 'React' }))
+    await user.click(screen.getByRole('button', { name: 'React' }))
+    await user.click(screen.getByRole('button', { name: 'CSS' }))
+    expect(value()).toBe('{{React}}{{React}}{{CSS}}')
+    expect(screen.getAllByRole('button', { name: 'Remove React' })).toHaveLength(2)
   })
 })

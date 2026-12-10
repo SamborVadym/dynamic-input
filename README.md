@@ -8,13 +8,15 @@ A text input that lets you insert tags (chips) at the cursor position, mixing fr
 
 ## Stack
 
-Vite 8, React 19, TypeScript (strict), Tailwind CSS 4, Vitest + Testing Library, oxlint.
+Vite 8, React 19, TypeScript (strict), Tailwind CSS 4, Jest + Testing Library, oxlint.
 
 ## Structure
 
 - `src/components/DynamicInput.tsx` renders only, no logic.
 - `src/hooks/useDynamicInput.ts` holds state, focus/cursor handling and event handlers.
-- `src/lib/segments.ts` pure functions (insert tag, backspace, remove, serialize), unit-tested.
+- `src/lib/segments.ts` pure functions (insert tag, backspace, remove, serialize).
+
+Tests sit next to the code they cover (`*.test.ts(x)`): pure logic, the hook via `renderHook`, the component and the demo app via Testing Library.
 
 ## Scripts
 
@@ -23,7 +25,8 @@ npm install
 npm run dev        # dev server
 npm run lint       # oxlint
 npm run typecheck  # tsc -b
-npm test           # vitest run
+npm test           # jest
+npm run test:coverage  # jest with coverage (fails below 95%)
 npm run build      # typecheck + production build
 ```
 
