@@ -37,7 +37,28 @@ export const setCaretOffset = (element: HTMLElement, offset: number): void => {
   selection.addRange(range)
 }
 
-/** Client rect of the caret, or of the end of the element when the caret has no rect (empty span). */
+const hasSize = (rect: DOMRect | undefined): rect is DOMRect => !!rect && rect.height > 0
+
+const union = (rects: DOMRect[]): DOMRect | undefined => {
+  if (rects.length === 0) return undefined
+  const top = Math.min(...rects.map((rect) => rect.top))
+  const bottom = Math.max(...rects.map((rect) => rect.bottom))
+  return { top, bottom, height: bottom - top } as DOMRect
+}
+
+/**
+ * Where the editable span starts: the end of whatever sits right before it (the tag just
+ * inserted, or text) joined with the span's first line box. Uses element boxes only, which
+ * every browser reports reliably, unlike caret rects in an empty contentEditable (Safari
+ * returns an empty or zero rect there).
+ */
+export const anchorRect = (element: HTMLElement): DOMRect | undefined => {
+  const previous = element.previousElementSibling?.getClientRects()
+  const rects = [previous?.[previous.length - 1], element.getClientRects()[0]].filter(hasSize)
+  return union(rects)
+}
+
+/** Client rect of the caret; falls back to the anchor when the browser gives no usable caret rect. */
 export const caretRect = (element: HTMLElement): DOMRect | undefined => {
   const selection = window.getSelection()
   const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : undefined
@@ -46,13 +67,11 @@ export const caretRect = (element: HTMLElement): DOMRect | undefined => {
     range && element.contains(range.startContainer) && typeof range.getClientRects === 'function'
       ? range.getClientRects()[0]
       : undefined
-  if (rect) return rect
-  const rects = element.getClientRects()
-  return rects[rects.length - 1]
+  return hasSize(rect) ? rect : anchorRect(element)
 }
 
 /** Scrolls the container just enough to show the rect plus a margin (room for padding and tags). */
-export const scrollRectIntoView = (container: HTMLElement, rect: DOMRect, margin = 20): void => {
+export const scrollRectIntoView = (container: HTMLElement, rect: DOMRect, margin = 16): void => {
   const view = container.getBoundingClientRect()
   if (rect.bottom + margin > view.bottom) container.scrollTop += rect.bottom + margin - view.bottom
   else if (rect.top - margin < view.top) container.scrollTop -= view.top - (rect.top - margin)
