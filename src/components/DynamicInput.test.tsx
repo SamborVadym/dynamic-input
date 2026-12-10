@@ -165,4 +165,13 @@ describe('DynamicInput', () => {
     const field = screen.getByRole('textbox', { name: 'Text' }).parentElement
     expect(field).toHaveClass('max-h-60', 'overflow-y-auto')
   })
+
+  it('uses an auto-growing textarea that ignores Enter and pasted line breaks', async () => {
+    const { user, input, value } = setup()
+    expect(input.tagName).toBe('TEXTAREA')
+    await user.type(input, 'one{Enter}two')
+    expect(input).toHaveValue('onetwo')
+    await user.paste('\nthree')
+    expect(value()).toBe('onetwo three')
+  })
 })

@@ -5,12 +5,12 @@ import { toTemplate } from '../lib/segments'
 import type { Segment } from '../types'
 import { useDynamicInput } from './useDynamicInput'
 
-const changeEvent = (value: string) => ({ target: { value } }) as ChangeEvent<HTMLInputElement>
+const changeEvent = (value: string) => ({ target: { value } }) as ChangeEvent<HTMLTextAreaElement>
 
 const keyEvent = (key: string, selectionStart = 0, selectionEnd = selectionStart) => {
   const preventDefault = jest.fn()
   const event = { key, currentTarget: { selectionStart, selectionEnd }, preventDefault }
-  return { event: event as unknown as KeyboardEvent<HTMLInputElement>, preventDefault }
+  return { event: event as unknown as KeyboardEvent<HTMLTextAreaElement>, preventDefault }
 }
 
 const setup = () => {

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { fitHeight, sanitizeInput, supportsFieldSizing } from '../lib/textarea'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
 import type { Segment } from '../types'
 
@@ -7,8 +8,14 @@ const EMPTY: EditorState = { segments: [], inputText: '' }
 /** State and event handlers for DynamicInput; the component only renders. */
 export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   const [state, setState] = useState<EditorState>(EMPTY)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const pendingCursor = useRef<number | null>(null)
+  const [autoSized] = useState(supportsFieldSizing)
+
+  // Browsers without CSS field-sizing: grow the textarea with its content.
+  useLayoutEffect(() => {
+    if (!autoSized && inputRef.current) fitHeight(inputRef.current)
+  }, [autoSized, state.inputText])
 
   // Restore focus and cursor after segments change (tag inserted, removed, backspace).
   useLayoutEffect(() => {
@@ -36,10 +43,15 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     commit(next, next.inputText.length)
   }
 
-  const handleTextChange = (event: ChangeEvent<HTMLInputElement>) =>
-    commit({ ...state, inputText: event.target.value })
+  const handleTextChange = (event: ChangeEvent<HTMLTextAreaElement>) =>
+    commit({ ...state, inputText: sanitizeInput(event.target.value) })
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Single-paragraph field: Enter never inserts a line break.
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      return
+    }
     const { selectionStart, selectionEnd } = event.currentTarget
     const atStart = selectionStart === 0 && selectionEnd === 0
     if (event.key !== 'Backspace' || !atStart || state.segments.length === 0) return
@@ -56,6 +68,7 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     segments: state.segments,
     inputText: state.inputText,
     isEmpty: state.segments.length === 0 && state.inputText === '',
+    autoSized,
     inputRef,
     addTag,
     removeTag,
