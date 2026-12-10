@@ -19,7 +19,7 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
   return (
     <div>
       <div
-        className="min-w-0 rounded-lg border border-gray-300 px-2 py-4 leading-9 focus-within:border-gray-500"
+        className="max-h-60 min-w-0 overflow-y-auto rounded-lg border border-gray-300 px-2 py-4 leading-9 focus-within:border-gray-500"
         onClick={focusInput}
       >
         {segments.map((segment) =>

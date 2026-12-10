@@ -159,4 +159,10 @@ describe('DynamicInput', () => {
     expect(text).toHaveClass('whitespace-pre-wrap')
     expect(text).not.toHaveClass('whitespace-pre')
   })
+
+  it('caps the field height and scrolls instead of growing forever', () => {
+    render(<DynamicInput />)
+    const field = screen.getByRole('textbox', { name: 'Text' }).parentElement
+    expect(field).toHaveClass('max-h-60', 'overflow-y-auto')
+  })
 })
