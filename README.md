@@ -1,8 +1,38 @@
-# React + Vite
+# Dynamic Input
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A text input that lets you insert tags (chips) at the cursor position, mixing free text and tags in one field.
 
-Currently, two official plugins are available:
+- Click a tag below the field to insert it where the cursor is; the text after the cursor stays editable.
+- Backspace at the start of the field removes the previous tag, or pulls the previous text back into the field one character at a time.
+- Remove any tag with its × button, or reset everything with **Clear all**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Stack
+
+Vite 8, React 19, TypeScript (strict), Tailwind CSS 4, Vitest + Testing Library, oxlint.
+
+## Scripts
+
+```bash
+npm install
+npm run dev        # dev server
+npm run lint       # oxlint
+npm run typecheck  # tsc -b
+npm test           # vitest run
+npm run build      # typecheck + production build
+```
+
+Requires Node `^20.19.0 || >=22.12.0`.
+
+## Usage
+
+```tsx
+import { DynamicInput } from './components/DynamicInput'
+import { toTemplate } from './lib/segments'
+
+<DynamicInput
+  tags={['React', 'CSS']}
+  onChange={(segments) => console.log(toTemplate(segments))} // "Hello {{React}} world"
+/>
+```
+
+`onChange` receives the full value as an array of `{ id, type: 'text' | 'tag', value }` segments, including the text still being typed.
