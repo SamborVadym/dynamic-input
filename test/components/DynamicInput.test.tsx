@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, jest } from '@jest/globals'
-import { App } from '../App'
-import { getSelectionOffsets } from '../lib/caret'
-import { toTemplate } from '../lib/segments'
-import type { Segment } from '../types'
-import { DynamicInput } from './DynamicInput'
+import { App } from '../../src/App'
+import { getSelectionOffsets } from '../../src/lib/caret'
+import { toTemplate } from '../../src/lib/segments'
+import type { Segment } from '../../src/types'
+import { DynamicInput } from '../../src/components/DynamicInput'
 
 const setup = () => {
   const user = userEvent.setup()

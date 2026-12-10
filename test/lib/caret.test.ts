@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from './caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
 
 const editable = (text: string) => {
   const element = document.createElement('span')

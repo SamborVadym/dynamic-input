@@ -19,7 +19,7 @@ Vite 8, React 19, TypeScript (strict), Tailwind CSS 4, Jest + Testing Library, o
 - `src/lib/caret.ts` caret helpers for the inline editable span; `src/lib/text.ts` text helpers.
 - `src/lib/segments.ts` pure functions (insert tag, backspace, remove, serialize).
 
-Tests sit next to the code they cover (`*.test.ts(x)`): pure logic, the hook via `renderHook`, the component and the demo app via Testing Library.
+Tests live in `test/`, which mirrors `src/` (e.g. `src/lib/caret.ts` → `test/lib/caret.test.ts`): pure logic, the hook via `renderHook`, the component and the demo app via Testing Library. Shared setup is in `test/setup.ts`.
 
 ## Scripts
 
