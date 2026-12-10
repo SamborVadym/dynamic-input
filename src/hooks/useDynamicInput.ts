@@ -1,30 +1,33 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { fitHeight, sanitizeInput, supportsFieldSizing } from '../lib/textarea'
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { getSelectionOffsets, setCaretOffset } from '../lib/caret'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
+import { insertAt, sanitizeInput } from '../lib/text'
 import type { Segment } from '../types'
 
 const EMPTY: EditorState = { segments: [], inputText: '' }
 
-/** State and event handlers for DynamicInput; the component only renders. */
+/**
+ * State and event handlers for DynamicInput; the component only renders.
+ * The text being typed lives in an inline contentEditable span, so it flows
+ * and wraps right after the tags exactly like committed text.
+ */
 export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   const [state, setState] = useState<EditorState>(EMPTY)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
-  const pendingCursor = useRef<number | null>(null)
-  const [autoSized] = useState(supportsFieldSizing)
+  const inputRef = useRef<HTMLSpanElement>(null)
+  // Caret offset to restore after the next render; focus on mount.
+  const pendingCursor = useRef<number | null>(0)
 
-  // Browsers without CSS field-sizing: grow the textarea with its content.
-  useLayoutEffect(() => {
-    if (!autoSized && inputRef.current) fitHeight(inputRef.current)
-  }, [autoSized, state.inputText])
-
-  // Restore focus and cursor after segments change (tag inserted, removed, backspace).
+  // The span is uncontrolled while typing; sync it when state changes from outside
+  // (tag inserted, backspace into committed text, clear), then restore the caret.
   useLayoutEffect(() => {
     const input = inputRef.current
+    if (!input) return
+    if (input.textContent !== state.inputText) input.textContent = state.inputText
     const cursor = pendingCursor.current
-    if (!input || cursor === null) return
+    if (cursor === null) return
     pendingCursor.current = null
     input.focus()
-    input.setSelectionRange(cursor, cursor)
+    setCaretOffset(input, cursor)
   }, [state])
 
   const commit = (next: EditorState, cursor?: number) => {
@@ -33,28 +36,42 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     onChange?.(toSegments(next))
   }
 
-  const addTag = (tag: string) => {
-    const cursor = inputRef.current?.selectionStart ?? state.inputText.length
-    commit(insertTag(state, cursor, tag), 0)
+  const selection = () => {
+    const input = inputRef.current
+    const end = state.inputText.length
+    return (input && getSelectionOffsets(input)) ?? { start: end, end }
   }
+
+  const addTag = (tag: string) => commit(insertTag(state, selection().start, tag), 0)
 
   const removeTag = (id: string) => {
     const next = { ...state, segments: removeSegment(state.segments, id) }
     commit(next, next.inputText.length)
   }
 
-  const handleTextChange = (event: ChangeEvent<HTMLTextAreaElement>) =>
-    commit({ ...state, inputText: sanitizeInput(event.target.value) })
+  const handleInput = (event: FormEvent<HTMLSpanElement>) => {
+    const raw = event.currentTarget.textContent ?? ''
+    const text = sanitizeInput(raw)
+    commit({ ...state, inputText: text }, text === raw ? undefined : selection().start)
+  }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  // Paste as plain text (no markup, no line breaks).
+  const handlePaste = (event: ClipboardEvent<HTMLSpanElement>) => {
+    event.preventDefault()
+    const pasted = sanitizeInput(event.clipboardData.getData('text/plain'))
+    const { start, end } = selection()
+    commit({ ...state, inputText: insertAt(state.inputText, pasted, start, end) }, start + pasted.length)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
     // Single-paragraph field: Enter never inserts a line break.
     if (event.key === 'Enter') {
       event.preventDefault()
       return
     }
-    const { selectionStart, selectionEnd } = event.currentTarget
-    const atStart = selectionStart === 0 && selectionEnd === 0
-    if (event.key !== 'Backspace' || !atStart || state.segments.length === 0) return
+    if (event.key !== 'Backspace' || state.segments.length === 0) return
+    const { start, end } = selection()
+    if (start !== 0 || end !== 0) return
     event.preventDefault()
     const next = backspace(state)
     commit(next, next.inputText.length - state.inputText.length)
@@ -62,19 +79,24 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
 
   const clear = () => commit(EMPTY, 0)
 
-  const focusInput = () => inputRef.current?.focus()
+  const focusInput = () => {
+    const input = inputRef.current
+    if (!input || document.activeElement === input) return
+    input.focus()
+    setCaretOffset(input, state.inputText.length)
+  }
 
   return {
     segments: state.segments,
     inputText: state.inputText,
     isEmpty: state.segments.length === 0 && state.inputText === '',
-    autoSized,
     inputRef,
     addTag,
     removeTag,
     clear,
     focusInput,
-    handleTextChange,
+    handleInput,
+    handlePaste,
     handleKeyDown,
   }
 }

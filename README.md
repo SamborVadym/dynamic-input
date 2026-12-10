@@ -16,6 +16,7 @@ Vite 8, React 19, TypeScript (strict), Tailwind CSS 4, Jest + Testing Library, o
 
 - `src/components/DynamicInput.tsx` renders only, no logic.
 - `src/hooks/useDynamicInput.ts` holds state, focus/cursor handling and event handlers.
+- `src/lib/caret.ts` caret helpers for the inline editable span; `src/lib/text.ts` text helpers.
 - `src/lib/segments.ts` pure functions (insert tag, backspace, remove, serialize).
 
 Tests sit next to the code they cover (`*.test.ts(x)`): pure logic, the hook via `renderHook`, the component and the demo app via Testing Library.

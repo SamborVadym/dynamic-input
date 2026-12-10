@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, jest } from '@jest/globals'
 import { App } from '../App'
+import { getSelectionOffsets } from '../lib/caret'
 import { toTemplate } from '../lib/segments'
 import type { Segment } from '../types'
 import { DynamicInput } from './DynamicInput'
@@ -22,9 +23,9 @@ describe('DynamicInput', () => {
     await user.click(screen.getByRole('button', { name: 'React' }))
 
     expect(value()).toBe('Hello {{React}}world')
-    expect(input).toHaveValue('world')
+    expect(input).toHaveTextContent('world')
     expect(input).toHaveFocus()
-    expect(input).toHaveProperty('selectionStart', 0)
+    expect(getSelectionOffsets(input)).toEqual({ start: 0, end: 0 })
   })
 
   it('removes a tag with its × button', async () => {
@@ -41,12 +42,12 @@ describe('DynamicInput', () => {
     await user.click(screen.getByRole('button', { name: 'CSS' }))
     await user.keyboard('{Backspace}')
     expect(value()).toBe('Hi ')
-    expect(input).toHaveValue('')
+    expect(input).toBeEmptyDOMElement()
 
     await user.keyboard('{Backspace}')
     expect(value()).toBe('Hi')
-    expect(input).toHaveValue('Hi')
-    expect(input).toHaveProperty('selectionStart', 2)
+    expect(input).toHaveTextContent('Hi')
+    expect(getSelectionOffsets(input)).toEqual({ start: 2, end: 2 })
   })
 
   it('tag buttons work from the keyboard', async () => {
@@ -65,7 +66,7 @@ describe('DynamicInput', () => {
     await user.click(screen.getByRole('button', { name: 'React' }))
     await user.click(clear)
     expect(value()).toBe('')
-    expect(input).toHaveValue('')
+    expect(input).toBeEmptyDOMElement()
     expect(clear).toBeDisabled()
   })
 
@@ -91,14 +92,15 @@ describe('DynamicInput', () => {
 
   it('shows the placeholder only while there are no segments', async () => {
     const { user, input } = setup()
-    expect(input).toHaveAttribute('placeholder', 'Type text here...')
+    expect(input).toHaveAttribute('aria-placeholder', 'Type text here...')
+    expect(input).toHaveAttribute('data-placeholder', 'Type text here...')
     await user.click(screen.getByRole('button', { name: 'React' }))
-    expect(input).not.toHaveAttribute('placeholder')
+    expect(input).not.toHaveAttribute('aria-placeholder')
   })
 
   it('uses a custom placeholder', () => {
     render(<DynamicInput placeholder="Write a message" />)
-    expect(screen.getByRole('textbox', { name: 'Text' })).toHaveAttribute('placeholder', 'Write a message')
+    expect(screen.getByRole('textbox', { name: 'Text' })).toHaveAttribute('aria-placeholder', 'Write a message')
   })
 
   it('renders the default tags', () => {
@@ -166,11 +168,12 @@ describe('DynamicInput', () => {
     expect(field).toHaveClass('max-h-60', 'overflow-y-auto')
   })
 
-  it('uses an auto-growing textarea that ignores Enter and pasted line breaks', async () => {
+  it('types into an inline editable span that ignores Enter and pasted line breaks', async () => {
     const { user, input, value } = setup()
-    expect(input.tagName).toBe('TEXTAREA')
+    expect(input.tagName).toBe('SPAN')
+    expect(input).toHaveAttribute('contenteditable', 'true')
     await user.type(input, 'one{Enter}two')
-    expect(input).toHaveValue('onetwo')
+    expect(input).toHaveTextContent('onetwo')
     await user.paste('\nthree')
     expect(value()).toBe('onetwo three')
   })
