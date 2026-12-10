@@ -178,7 +178,7 @@ describe('DynamicInput', () => {
       field.getBoundingClientRect = () => ({ top: 0, bottom: 200 }) as DOMRect
       input.getClientRects = () => {
         const top = line.top - field.scrollTop
-        return { length: 1, 0: { top, bottom: top + 20 } } as unknown as DOMRectList
+        return { length: 1, 0: { top, bottom: top + 20, height: 20 } } as unknown as DOMRectList
       }
       return field
     }
@@ -187,7 +187,8 @@ describe('DynamicInput', () => {
       const { user } = setup()
       const field = layout({ top: 260 })
       await user.click(screen.getByRole('button', { name: 'React' }))
-      expect(field.scrollTop).toBe(100)
+      // 280 (caret bottom) + 16 (padding room) - 200 (view bottom), right away, not on the next keystroke
+      expect(field.scrollTop).toBe(96)
     })
 
     it('does not scroll for tags added on a visible line, even three in a row', async () => {
@@ -208,7 +209,7 @@ describe('DynamicInput', () => {
       // Caret wraps to a new line below the view: scroll it into view.
       line.top = 210
       await user.type(input, 'b')
-      expect(field.scrollTop).toBe(50)
+      expect(field.scrollTop).toBe(46)
 
       // More typing on that same line never scrolls, even if the user scrolled away.
       field.scrollTop = 0

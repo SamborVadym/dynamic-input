@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from '../lib/caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from '../lib/caret'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
 import { insertAt, sanitizeInput } from '../lib/text'
 import type { Segment } from '../types'
@@ -36,10 +36,22 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     // Auto-scroll after a tag/backspace/clear, or when typing moves the caret to a new line;
     // not on every keystroke.
     const field = fieldRef.current
-    const rect = field && document.activeElement === input ? caretRect(input) : undefined
-    if (!field || !rect) return
+    if (!field) return
+    if (cursor !== null) {
+      // Tag inserted / removed, backspace, clear: show the spot right after the change
+      // (e.g. the new tag) now, and once more after the browser has painted it.
+      const reveal = () => {
+        const rect = anchorRect(input)
+        if (rect) scrollRectIntoView(field, rect)
+      }
+      reveal()
+      requestAnimationFrame(reveal)
+    }
+    const rect = document.activeElement === input ? caretRect(input) : undefined
+    if (!rect) return
+    // Typing: scroll only when the caret moves to another line.
     const line = caretLine(field, rect)
-    if (cursor !== null || line !== lastCaretLine.current) scrollRectIntoView(field, rect)
+    if (cursor === null && lastCaretLine.current !== null && line !== lastCaretLine.current) scrollRectIntoView(field, rect)
     lastCaretLine.current = line
   }, [state])
 

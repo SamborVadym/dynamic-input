@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
-import { caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from './caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from './caret'
 
 const editable = (text: string) => {
   const element = document.createElement('span')
@@ -53,7 +53,7 @@ describe('caret helpers', () => {
   })
 })
 
-const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect
+const rect = (top: number, bottom: number) => ({ top, bottom, height: bottom - top }) as DOMRect
 
 const scroller = (top: number, bottom: number, scrollTop = 0) => {
   const element = document.createElement('div')
@@ -91,21 +91,52 @@ describe('caretLine', () => {
   })
 })
 
-describe('caretRect', () => {
-  it('falls back to the element rects when the range has none', () => {
+const rectList = (...rects: DOMRect[]) => Object.assign([...rects], { item: (i: number) => rects[i] }) as unknown as DOMRectList
+
+describe('anchorRect', () => {
+  it('joins the last box of the previous sibling (the new tag) with the first box of the span', () => {
+    const tag = document.createElement('span')
     const element = editable('')
-    const last = rect(5, 25)
-    element.getClientRects = () => ({ length: 2, 0: rect(0, 1), 1: last }) as unknown as DOMRectList
-    setCaretOffset(element, 0)
-    expect(caretRect(element)).toBe(last)
+    document.body.insertBefore(tag, element)
+    tag.getClientRects = () => rectList(rect(0, 32), rect(100, 132))
+    element.getClientRects = () => rectList(rect(106, 126))
+    expect(anchorRect(element)).toMatchObject({ top: 100, bottom: 132 })
   })
 
-  it('uses the caret range rect when available', () => {
+  it('ignores zero-height boxes (empty span in Safari) and works without a previous sibling', () => {
+    const element = editable('')
+    element.getClientRects = () => rectList(rect(50, 50))
+    expect(anchorRect(element)).toBeUndefined()
+    element.getClientRects = () => rectList(rect(50, 70))
+    expect(anchorRect(element)).toMatchObject({ top: 50, bottom: 70 })
+  })
+})
+
+describe('caretRect', () => {
+  it('uses the caret range rect when it has a size', () => {
     const element = editable('abc')
     setCaretOffset(element, 1)
-    const caret = rect(1, 2)
+    const caret = rect(1, 21)
     const range = window.getSelection()?.getRangeAt(0) as Range
-    range.getClientRects = () => ({ length: 1, 0: caret }) as unknown as DOMRectList
+    range.getClientRects = () => rectList(caret)
     expect(caretRect(element)).toBe(caret)
+  })
+
+  it('falls back to the anchor when the caret rect is empty or zero-sized', () => {
+    const element = editable('')
+    element.getClientRects = () => rectList(rect(5, 25))
+    setCaretOffset(element, 0)
+    const range = window.getSelection()?.getRangeAt(0) as Range
+    range.getClientRects = () => rectList(rect(0, 0))
+    expect(caretRect(element)).toMatchObject({ top: 5, bottom: 25 })
+  })
+
+  it('falls back to the anchor without any selection, or when the selection is elsewhere', () => {
+    const element = editable('abc')
+    element.getClientRects = () => rectList(rect(5, 25))
+    window.getSelection()?.removeAllRanges()
+    expect(caretRect(element)).toMatchObject({ top: 5, bottom: 25 })
+    setCaretOffset(editable('other'), 1)
+    expect(caretRect(element)).toMatchObject({ top: 5, bottom: 25 })
   })
 })
