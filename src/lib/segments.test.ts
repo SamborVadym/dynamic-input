@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from '@jest/globals'
 import type { Segment } from '../types'
 import { backspace, insertTag, normalize, removeSegment, toSegments, toTemplate } from './segments'
 
