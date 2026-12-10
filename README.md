@@ -1,5 +1,7 @@
 # Dynamic Input
 
+**Live demo:** https://samborvadym.github.io/dynamic-input/
+
 A text input that lets you insert tags (chips) at the cursor position, mixing free text and tags in one field.
 
 - Click a tag below the field to insert it where the cursor is; the text after the cursor stays editable.
