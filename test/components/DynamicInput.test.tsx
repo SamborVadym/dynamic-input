@@ -11,7 +11,8 @@ const setup = () => {
   const user = userEvent.setup()
   render(<App />)
   const input = screen.getByRole('textbox', { name: 'Text' })
-  const value = () => screen.getByTestId('value').textContent
+  // The Value line is hidden while the field is empty.
+  const value = () => screen.queryByTestId('value')?.textContent ?? ''
   return { user, input, value }
 }
 
