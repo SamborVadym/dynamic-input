@@ -22,6 +22,7 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
     removeTag,
     clear,
     focusInput,
+    fieldRef,
     handleInput,
     handlePaste,
     handleKeyDown,
@@ -30,45 +31,49 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
   return (
     <div>
       <div
-        className="max-h-60 min-w-0 overflow-y-auto rounded-lg border border-gray-300 px-2 py-4 leading-9 focus-within:border-gray-500"
+        ref={fieldRef}
+        className="max-h-60 min-w-0 overflow-y-auto rounded-lg border border-gray-300 focus-within:border-gray-500"
         onClick={focusInput}
       >
-        {segments.map((segment) =>
-          segment.type === 'tag' ? (
-            <span key={segment.id} className="mx-0.5 inline-flex items-center rounded-full bg-gray-300 px-2 py-1 align-middle leading-normal">
-              {segment.value}
-              <button
-                type="button"
-                aria-label={`Remove ${segment.value}`}
-                onClick={() => removeTag(segment.id)}
-                className="ml-2 text-black hover:text-red-500"
-              >
-                &times;
-              </button>
-            </span>
-          ) : (
-            // Inline text wraps like normal prose; long words break instead of overflowing.
-            <span key={segment.id} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {segment.value}
-            </span>
-          ),
-        )}
-        {/* Inline editable span: typed text continues right after the tags and wraps like the rest. */}
-        <span
-          ref={inputRef}
-          role="textbox"
-          aria-label="Text"
-          aria-multiline="false"
-          aria-placeholder={segments.length === 0 ? placeholder : undefined}
-          data-placeholder={segments.length === 0 && inputText === '' ? placeholder : undefined}
-          contentEditable
-          suppressContentEditableWarning
-          spellCheck={false}
-          onInput={handleInput}
-          onPaste={handlePaste}
-          onKeyDown={handleKeyDown}
-          className="px-0.5 whitespace-pre-wrap outline-none [overflow-wrap:anywhere] data-[placeholder]:before:text-gray-400 data-[placeholder]:before:content-[attr(data-placeholder)]"
-        />
+        {/* Padding lives inside the scrolled content, so the last row is never cut off. */}
+        <div className="px-2 py-3 leading-9">
+          {segments.map((segment) =>
+            segment.type === 'tag' ? (
+              <span key={segment.id} className="mx-0.5 inline-flex items-center rounded-full bg-gray-300 px-2 py-1 align-middle leading-normal">
+                {segment.value}
+                <button
+                  type="button"
+                  aria-label={`Remove ${segment.value}`}
+                  onClick={() => removeTag(segment.id)}
+                  className="ml-2 text-black hover:text-red-500"
+                >
+                  &times;
+                </button>
+              </span>
+            ) : (
+              // Inline text wraps like normal prose; long words break instead of overflowing.
+              <span key={segment.id} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                {segment.value}
+              </span>
+            ),
+          )}
+          {/* Inline editable span: typed text continues right after the tags and wraps like the rest. */}
+          <span
+            ref={inputRef}
+            role="textbox"
+            aria-label="Text"
+            aria-multiline="false"
+            aria-placeholder={segments.length === 0 ? placeholder : undefined}
+            data-placeholder={segments.length === 0 && inputText === '' ? placeholder : undefined}
+            contentEditable
+            suppressContentEditableWarning
+            spellCheck={false}
+            onInput={handleInput}
+            onPaste={handlePaste}
+            onKeyDown={handleKeyDown}
+            className="px-0.5 whitespace-pre-wrap outline-none [overflow-wrap:anywhere] data-[placeholder]:before:text-gray-400 data-[placeholder]:before:content-[attr(data-placeholder)]"
+          />
+        </div>
       </div>
 
       <button

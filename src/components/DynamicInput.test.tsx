@@ -164,9 +164,59 @@ describe('DynamicInput', () => {
 
   it('caps the field height and scrolls instead of growing forever', () => {
     render(<DynamicInput />)
-    const field = screen.getByRole('textbox', { name: 'Text' }).parentElement
-    expect(field).toHaveClass('max-h-60', 'overflow-y-auto')
+    const content = screen.getByRole('textbox', { name: 'Text' }).parentElement
+    expect(content).toHaveClass('py-3')
+    expect(content?.parentElement).toHaveClass('max-h-60', 'overflow-y-auto')
   })
+
+  describe('auto-scroll', () => {
+    // jsdom has no layout: the field is a 200px viewport and the caret sits at `line`
+    // (content coordinates, 20px tall); its on-screen rect moves with scrollTop like in a browser.
+    const layout = (line: { top: number }) => {
+      const input = screen.getByRole('textbox', { name: 'Text' })
+      const field = input.parentElement?.parentElement as HTMLElement
+      field.getBoundingClientRect = () => ({ top: 0, bottom: 200 }) as DOMRect
+      input.getClientRects = () => {
+        const top = line.top - field.scrollTop
+        return { length: 1, 0: { top, bottom: top + 20 } } as unknown as DOMRectList
+      }
+      return field
+    }
+
+    it('scrolls when a tag pushes the caret below the view', async () => {
+      const { user } = setup()
+      const field = layout({ top: 260 })
+      await user.click(screen.getByRole('button', { name: 'React' }))
+      expect(field.scrollTop).toBe(100)
+    })
+
+    it('does not scroll for tags added on a visible line, even three in a row', async () => {
+      const { user } = setup()
+      const field = layout({ top: 100 })
+      field.scrollTop = 30
+      for (const name of ['React', 'CSS', 'Tailwind']) await user.click(screen.getByRole('button', { name }))
+      expect(field.scrollTop).toBe(30)
+    })
+
+    it('while typing, scrolls only when the caret moves to a new line', async () => {
+      const { user, input } = setup()
+      const line = { top: 150 }
+      const field = layout(line)
+      await user.type(input, 'a')
+      expect(field.scrollTop).toBe(0)
+
+      // Caret wraps to a new line below the view: scroll it into view.
+      line.top = 210
+      await user.type(input, 'b')
+      expect(field.scrollTop).toBe(50)
+
+      // More typing on that same line never scrolls, even if the user scrolled away.
+      field.scrollTop = 0
+      await user.type(input, 'cd')
+      expect(field.scrollTop).toBe(0)
+    })
+  })
+
 
   it('types into an inline editable span that ignores Enter and pasted line breaks', async () => {
     const { user, input, value } = setup()

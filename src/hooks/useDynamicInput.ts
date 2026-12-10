@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { getSelectionOffsets, setCaretOffset } from '../lib/caret'
+import { caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from '../lib/caret'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
 import { insertAt, sanitizeInput } from '../lib/text'
 import type { Segment } from '../types'
@@ -14,6 +14,9 @@ const EMPTY: EditorState = { segments: [], inputText: '' }
 export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   const [state, setState] = useState<EditorState>(EMPTY)
   const inputRef = useRef<HTMLSpanElement>(null)
+  const fieldRef = useRef<HTMLDivElement>(null)
+  // Line the caret was on after the last change, to auto-scroll only when it moves to another line.
+  const lastCaretLine = useRef<number | null>(null)
   // Caret offset to restore after the next render; focus on mount.
   const pendingCursor = useRef<number | null>(0)
 
@@ -24,10 +27,20 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     if (!input) return
     if (input.textContent !== state.inputText) input.textContent = state.inputText
     const cursor = pendingCursor.current
-    if (cursor === null) return
-    pendingCursor.current = null
-    input.focus()
-    setCaretOffset(input, cursor)
+    if (cursor !== null) {
+      pendingCursor.current = null
+      input.focus({ preventScroll: true })
+      setCaretOffset(input, cursor)
+    }
+
+    // Auto-scroll after a tag/backspace/clear, or when typing moves the caret to a new line;
+    // not on every keystroke.
+    const field = fieldRef.current
+    const rect = field && document.activeElement === input ? caretRect(input) : undefined
+    if (!field || !rect) return
+    const line = caretLine(field, rect)
+    if (cursor !== null || line !== lastCaretLine.current) scrollRectIntoView(field, rect)
+    lastCaretLine.current = line
   }, [state])
 
   const commit = (next: EditorState, cursor?: number) => {
@@ -91,6 +104,7 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     inputText: state.inputText,
     isEmpty: state.segments.length === 0 && state.inputText === '',
     inputRef,
+    fieldRef,
     addTag,
     removeTag,
     clear,
