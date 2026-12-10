@@ -1,16 +1,22 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react'
-import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { ClipboardEvent, FormEvent, KeyboardEvent } from 'react'
 import { toTemplate } from '../lib/segments'
 import type { Segment } from '../types'
 import { useDynamicInput } from './useDynamicInput'
 
-const changeEvent = (value: string) => ({ target: { value } }) as ChangeEvent<HTMLTextAreaElement>
+// Without a rendered element the hook treats the caret as being at the end of the typed text.
+const inputEvent = (textContent: string) => ({ currentTarget: { textContent } }) as FormEvent<HTMLSpanElement>
 
-const keyEvent = (key: string, selectionStart = 0, selectionEnd = selectionStart) => {
+const keyEvent = (key: string) => {
   const preventDefault = jest.fn()
-  const event = { key, currentTarget: { selectionStart, selectionEnd }, preventDefault }
-  return { event: event as unknown as KeyboardEvent<HTMLTextAreaElement>, preventDefault }
+  return { event: { key, preventDefault } as unknown as KeyboardEvent<HTMLSpanElement>, preventDefault }
+}
+
+const pasteEvent = (text: string) => {
+  const preventDefault = jest.fn()
+  const event = { preventDefault, clipboardData: { getData: () => text } }
+  return { event: event as unknown as ClipboardEvent<HTMLSpanElement>, preventDefault }
 }
 
 const setup = () => {
@@ -30,7 +36,7 @@ describe('useDynamicInput', () => {
 
   it('updates text and reports it', () => {
     const { result, lastValue } = setup()
-    act(() => result.current.handleTextChange(changeEvent('hello')))
+    act(() => result.current.handleInput(inputEvent('hello')))
     expect(result.current.inputText).toBe('hello')
     expect(result.current.isEmpty).toBe(false)
     expect(lastValue()).toBe('hello')
@@ -38,7 +44,7 @@ describe('useDynamicInput', () => {
 
   it('appends a tag at the end when no input element is attached', () => {
     const { result, lastValue } = setup()
-    act(() => result.current.handleTextChange(changeEvent('Hi ')))
+    act(() => result.current.handleInput(inputEvent('Hi ')))
     act(() => result.current.addTag('React'))
     expect(result.current.inputText).toBe('')
     expect(lastValue()).toBe('Hi {{React}}')
@@ -46,9 +52,9 @@ describe('useDynamicInput', () => {
 
   it('removes a tag by id and merges surrounding text', () => {
     const { result, lastValue } = setup()
-    act(() => result.current.handleTextChange(changeEvent('a ')))
+    act(() => result.current.handleInput(inputEvent('a ')))
     act(() => result.current.addTag('X'))
-    act(() => result.current.handleTextChange(changeEvent('b')))
+    act(() => result.current.handleInput(inputEvent('b')))
     act(() => result.current.addTag('Y'))
     const x = result.current.segments.find((segment) => segment.value === 'X')
     act(() => result.current.removeTag(x?.id ?? ''))
@@ -67,16 +73,38 @@ describe('useDynamicInput', () => {
 
   it.each([
     ['another key', keyEvent('a')],
-    ['cursor not at the start', keyEvent('Backspace', 1)],
-    ['a selection from the start', keyEvent('Backspace', 0, 2)],
+    ['backspace with the caret after typed text', keyEvent('Backspace')],
   ])('ignores %s', (_, { event, preventDefault }) => {
     const { result } = setup()
-    act(() => result.current.handleTextChange(changeEvent('ab')))
+    act(() => result.current.handleInput(inputEvent('ab')))
     act(() => result.current.addTag('X'))
-    act(() => result.current.handleTextChange(changeEvent('cd')))
+    act(() => result.current.handleInput(inputEvent('cd')))
     act(() => result.current.handleKeyDown(event))
     expect(preventDefault).not.toHaveBeenCalled()
     expect(result.current.segments).toHaveLength(2)
+  })
+
+  it('prevents Enter from adding a line break', () => {
+    const { result } = setup()
+    const { event, preventDefault } = keyEvent('Enter')
+    act(() => result.current.handleKeyDown(event))
+    expect(preventDefault).toHaveBeenCalled()
+  })
+
+  it('replaces line breaks that reach the text', () => {
+    const { result, lastValue } = setup()
+    act(() => result.current.handleInput(inputEvent('a\nb')))
+    expect(result.current.inputText).toBe('a b')
+    expect(lastValue()).toBe('a b')
+  })
+
+  it('pastes plain text without line breaks at the caret', () => {
+    const { result, lastValue } = setup()
+    act(() => result.current.handleInput(inputEvent('ab')))
+    const { event, preventDefault } = pasteEvent('c\nd')
+    act(() => result.current.handlePaste(event))
+    expect(preventDefault).toHaveBeenCalled()
+    expect(lastValue()).toBe('abc d')
   })
 
   it('ignores backspace when there are no segments', () => {
@@ -89,7 +117,7 @@ describe('useDynamicInput', () => {
 
   it('clear resets state and reports an empty value', () => {
     const { result, onChange } = setup()
-    act(() => result.current.handleTextChange(changeEvent('x')))
+    act(() => result.current.handleInput(inputEvent('x')))
     act(() => result.current.addTag('X'))
     act(() => result.current.clear())
     expect(result.current.isEmpty).toBe(true)

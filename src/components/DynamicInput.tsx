@@ -13,8 +13,19 @@ type DynamicInputProps = {
 const keepInputFocus = (event: MouseEvent) => event.preventDefault()
 
 export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text here...', onChange }: DynamicInputProps) => {
-  const { segments, inputText, isEmpty, autoSized, inputRef, addTag, removeTag, clear, focusInput, handleTextChange, handleKeyDown } =
-    useDynamicInput(onChange)
+  const {
+    segments,
+    inputText,
+    isEmpty,
+    inputRef,
+    addTag,
+    removeTag,
+    clear,
+    focusInput,
+    handleInput,
+    handlePaste,
+    handleKeyDown,
+  } = useDynamicInput(onChange)
 
   return (
     <div>
@@ -42,17 +53,21 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
             </span>
           ),
         )}
-        {/* Textarea instead of <input> so typed text wraps and the field grows with it. */}
-        <textarea
+        {/* Inline editable span: typed text continues right after the tags and wraps like the rest. */}
+        <span
           ref={inputRef}
-          rows={1}
+          role="textbox"
           aria-label="Text"
-          value={inputText}
-          onChange={handleTextChange}
+          aria-multiline="false"
+          aria-placeholder={segments.length === 0 ? placeholder : undefined}
+          data-placeholder={segments.length === 0 && inputText === '' ? placeholder : undefined}
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck={false}
+          onInput={handleInput}
+          onPaste={handlePaste}
           onKeyDown={handleKeyDown}
-          className={`${segments.length === 0 || !autoSized ? 'w-full' : 'min-w-[2ch]'} max-w-full resize-none overflow-hidden align-top whitespace-pre-wrap outline-none [field-sizing:content] [overflow-wrap:anywhere]`}
-          placeholder={segments.length === 0 ? placeholder : undefined}
-          autoFocus
+          className="px-0.5 whitespace-pre-wrap outline-none [overflow-wrap:anywhere] data-[placeholder]:before:text-gray-400 data-[placeholder]:before:content-[attr(data-placeholder)]"
         />
       </div>
 
