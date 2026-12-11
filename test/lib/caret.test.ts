@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
 
 const editable = (text: string) => {
   const element = document.createElement('span')
@@ -138,5 +138,24 @@ describe('caretRect', () => {
     expect(caretRect(element)).toMatchObject({ top: 5, bottom: 25 })
     setCaretOffset(editable('other'), 1)
     expect(caretRect(element)).toMatchObject({ top: 5, bottom: 25 })
+  })
+})
+
+describe('hasOnlyText', () => {
+  it('accepts an empty element or a single text node', () => {
+    const element = document.createElement('span')
+    expect(hasOnlyText(element)).toBe(true)
+    element.textContent = 'abc'
+    expect(hasOnlyText(element)).toBe(true)
+  })
+
+  it('rejects elements and split text nodes', () => {
+    const element = document.createElement('span')
+    element.innerHTML = 'a<b>b</b>'
+    expect(hasOnlyText(element)).toBe(false)
+    element.innerHTML = '<br>'
+    expect(hasOnlyText(element)).toBe(false)
+    element.replaceChildren(document.createTextNode('a'), document.createTextNode('b'))
+    expect(hasOnlyText(element)).toBe(false)
   })
 })

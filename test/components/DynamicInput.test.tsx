@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, jest } from '@jest/globals'
 import { App } from '../../src/App'
@@ -228,5 +228,24 @@ describe('DynamicInput', () => {
     expect(input).toHaveTextContent('onetwo')
     await user.paste('\nthree')
     expect(value()).toBe('onetwo three')
+  })
+
+  it('turns markup from rich edits (Ctrl+B, dropped HTML) back into plain text and keeps the caret', async () => {
+    const { user, input, value } = setup()
+    await user.type(input, 'ab')
+    // What the browser leaves behind after Ctrl+B or a drop of HTML; the caret is after "cd".
+    input.innerHTML = 'ab<b>cd</b><img alt="pic">'
+    const bold = input.querySelector('b')?.firstChild as Text
+    const range = document.createRange()
+    range.setStart(bold, 2)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+    fireEvent.input(input)
+
+    expect(input.innerHTML).toBe('abcd')
+    expect(value()).toBe('abcd')
+    expect(getSelectionOffsets(input)).toEqual({ start: 4, end: 4 })
+    await user.keyboard('e')
+    expect(value()).toBe('abcde')
   })
 })

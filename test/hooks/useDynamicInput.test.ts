@@ -6,7 +6,11 @@ import type { Segment } from '../../src/types'
 import { useDynamicInput } from '../../src/hooks/useDynamicInput'
 
 // Without a rendered element the hook treats the caret as being at the end of the typed text.
-const inputEvent = (textContent: string) => ({ currentTarget: { textContent } }) as FormEvent<HTMLSpanElement>
+const inputEvent = (textContent: string) => {
+  const span = document.createElement('span')
+  span.textContent = textContent
+  return { currentTarget: span } as unknown as FormEvent<HTMLSpanElement>
+}
 
 const keyEvent = (key: string) => {
   const preventDefault = jest.fn()
@@ -40,6 +44,15 @@ describe('useDynamicInput', () => {
     expect(result.current.inputText).toBe('hello')
     expect(result.current.isEmpty).toBe(false)
     expect(lastValue()).toBe('hello')
+  })
+
+  it('keeps only the text when the edit added markup', () => {
+    const { result, lastValue } = setup()
+    const span = document.createElement('span')
+    span.innerHTML = 'ab<b>cd</b><img alt="x">'
+    act(() => result.current.handleInput({ currentTarget: span } as unknown as FormEvent<HTMLSpanElement>))
+    expect(result.current.inputText).toBe('abcd')
+    expect(lastValue()).toBe('abcd')
   })
 
   it('appends a tag at the end when no input element is attached', () => {
