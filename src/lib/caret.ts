@@ -21,6 +21,15 @@ export const getSelectionOffsets = (element: HTMLElement): Selection | null => {
   }
 }
 
+/**
+ * True when the element holds at most one text node and nothing else. Rich edits
+ * (Ctrl+B, dropped HTML, some extensions) add elements that must not stay in the field.
+ */
+export const hasOnlyText = (element: HTMLElement): boolean => {
+  const nodes = element.childNodes
+  return nodes.length === 0 || (nodes.length === 1 && element.firstChild?.nodeType === Node.TEXT_NODE)
+}
+
 /** Puts a collapsed caret at a text offset inside the element. */
 export const setCaretOffset = (element: HTMLElement, offset: number): void => {
   const selection = window.getSelection()

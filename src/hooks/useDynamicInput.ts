@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, scrollRectIntoView, setCaretOffset } from '../lib/caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, scrollRectIntoView, setCaretOffset } from '../lib/caret'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
 import { insertAt, sanitizeInput } from '../lib/text'
 import type { Segment } from '../types'
@@ -21,11 +21,12 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   const pendingCursor = useRef<number | null>(0)
 
   // The span is uncontrolled while typing; sync it when state changes from outside
-  // (tag inserted, backspace into committed text, clear), then restore the caret.
+  // (tag inserted, backspace into committed text, clear) or when it picked up markup,
+  // then restore the caret.
   useLayoutEffect(() => {
     const input = inputRef.current
     if (!input) return
-    if (input.textContent !== state.inputText) input.textContent = state.inputText
+    if (input.textContent !== state.inputText || !hasOnlyText(input)) input.textContent = state.inputText
     const cursor = pendingCursor.current
     if (cursor !== null) {
       pendingCursor.current = null
@@ -74,10 +75,14 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     commit(next, next.inputText.length)
   }
 
+  // Keeps the span plain text: line breaks and markup (Ctrl+B, dropped HTML) are rewritten
+  // as plain text, with the caret kept where it was.
   const handleInput = (event: FormEvent<HTMLSpanElement>) => {
-    const raw = event.currentTarget.textContent ?? ''
+    const input = event.currentTarget
+    const raw = input.textContent ?? ''
     const text = sanitizeInput(raw)
-    commit({ ...state, inputText: text }, text === raw ? undefined : selection().start)
+    const rewrite = text !== raw || !hasOnlyText(input)
+    commit({ ...state, inputText: text }, rewrite ? selection().start : undefined)
   }
 
   // Paste as plain text (no markup, no line breaks).
