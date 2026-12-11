@@ -15,8 +15,8 @@ const keepInputFocus = (event: MouseEvent) => event.preventDefault()
 export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text here...', onChange }: DynamicInputProps) => {
   const {
     segments,
-    inputText,
     isEmpty,
+    showPlaceholder,
     inputRef,
     addTag,
     removeTag,
@@ -26,6 +26,7 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
     handleInput,
     handlePaste,
     handleKeyDown,
+    handleCompositionEnd,
   } = useDynamicInput(onChange)
 
   return (
@@ -45,7 +46,7 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
                   type="button"
                   aria-label={`Remove ${segment.value}`}
                   onClick={() => removeTag(segment.id)}
-                  className="ml-2 text-black hover:text-red-500"
+                  className="ml-2 select-none text-black hover:text-red-500"
                 >
                   &times;
                 </button>
@@ -63,14 +64,15 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
             role="textbox"
             aria-label="Text"
             aria-multiline="false"
-            aria-placeholder={segments.length === 0 ? placeholder : undefined}
-            data-placeholder={segments.length === 0 && inputText === '' ? placeholder : undefined}
+            aria-placeholder={showPlaceholder ? placeholder : undefined}
+            data-placeholder={showPlaceholder ? placeholder : undefined}
             contentEditable
             suppressContentEditableWarning
             spellCheck={false}
             onInput={handleInput}
             onPaste={handlePaste}
             onKeyDown={handleKeyDown}
+            onCompositionEnd={handleCompositionEnd}
             className="px-0.5 whitespace-pre-wrap outline-none [overflow-wrap:anywhere] data-[placeholder]:before:text-gray-400 data-[placeholder]:before:content-[attr(data-placeholder)]"
           />
         </div>

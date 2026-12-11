@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, scrollRectIntoView, setCaretOffset } from '../lib/caret'
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CompositionEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, scrollRectIntoView, setCaretOffset } from '../lib/caret'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
 import { insertAt, sanitizeInput } from '../lib/text'
 import type { Segment } from '../types'
@@ -19,6 +19,8 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   const lastCaretLine = useRef<number | null>(null)
   // Caret offset to restore after the next render; focus on mount.
   const pendingCursor = useRef<number | null>(0)
+  // True between compositionstart and compositionend (IME): the span must not be rewritten meanwhile.
+  const composing = useRef(false)
 
   // The span is uncontrolled while typing; sync it when state changes from outside
   // (tag inserted, backspace into committed text, clear) or when it picked up markup,
@@ -26,7 +28,7 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   useLayoutEffect(() => {
     const input = inputRef.current
     if (!input) return
-    if (input.textContent !== state.inputText || !hasOnlyText(input)) input.textContent = state.inputText
+    if (!composing.current && (input.textContent !== state.inputText || !hasOnlyText(input))) input.textContent = state.inputText
     const cursor = pendingCursor.current
     if (cursor !== null) {
       pendingCursor.current = null
@@ -76,13 +78,27 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   }
 
   // Keeps the span plain text: line breaks and markup (Ctrl+B, dropped HTML) are rewritten
-  // as plain text, with the caret kept where it was.
-  const handleInput = (event: FormEvent<HTMLSpanElement>) => {
-    const input = event.currentTarget
+  // as plain text, with the caret kept where it was. Not while an IME is composing: touching
+  // the span then would cancel the composition, so it is cleaned once the composition ends.
+  const syncFromDom = (input: HTMLSpanElement) => {
     const raw = input.textContent ?? ''
+    if (composing.current) {
+      commit({ ...state, inputText: raw })
+      return
+    }
     const text = sanitizeInput(raw)
     const rewrite = text !== raw || !hasOnlyText(input)
     commit({ ...state, inputText: text }, rewrite ? selection().start : undefined)
+  }
+
+  const handleInput = (event: FormEvent<HTMLSpanElement>) => {
+    composing.current = event.nativeEvent instanceof InputEvent && event.nativeEvent.isComposing
+    syncFromDom(event.currentTarget)
+  }
+
+  const handleCompositionEnd = (event: CompositionEvent<HTMLSpanElement>) => {
+    composing.current = false
+    syncFromDom(event.currentTarget)
   }
 
   // Paste as plain text (no markup, no line breaks).
@@ -94,6 +110,8 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
+    // Keys pressed to pick or confirm an IME candidate (Enter, Backspace) belong to the IME.
+    if (composing.current || event.nativeEvent?.isComposing || event.keyCode === 229) return
     // Single-paragraph field: Enter never inserts a line break.
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -111,7 +129,8 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
 
   const focusInput = () => {
     const input = inputRef.current
-    if (!input || document.activeElement === input) return
+    // Clicking would collapse a selection the user just made over the field's text.
+    if (!input || document.activeElement === input || hasRangeSelection()) return
     input.focus()
     setCaretOffset(input, state.inputText.length)
   }
@@ -120,6 +139,7 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     segments: state.segments,
     inputText: state.inputText,
     isEmpty: state.segments.length === 0 && state.inputText === '',
+    showPlaceholder: state.segments.length === 0 && state.inputText === '',
     inputRef,
     fieldRef,
     addTag,
@@ -129,5 +149,6 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     handleInput,
     handlePaste,
     handleKeyDown,
+    handleCompositionEnd,
   }
 }

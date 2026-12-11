@@ -12,9 +12,9 @@ const inputEvent = (textContent: string) => {
   return { currentTarget: span } as unknown as FormEvent<HTMLSpanElement>
 }
 
-const keyEvent = (key: string) => {
+const keyEvent = (key: string, extra: object = {}) => {
   const preventDefault = jest.fn()
-  return { event: { key, preventDefault } as unknown as KeyboardEvent<HTMLSpanElement>, preventDefault }
+  return { event: { key, preventDefault, ...extra } as unknown as KeyboardEvent<HTMLSpanElement>, preventDefault }
 }
 
 const pasteEvent = (text: string) => {
@@ -95,6 +95,20 @@ describe('useDynamicInput', () => {
     act(() => result.current.handleKeyDown(event))
     expect(preventDefault).not.toHaveBeenCalled()
     expect(result.current.segments).toHaveLength(2)
+  })
+
+  it.each([
+    ['isComposing is set', { nativeEvent: { isComposing: true } }],
+    ['the key code is 229 (IME)', { keyCode: 229 }],
+  ])('leaves Enter and Backspace to the IME when %s', (_, extra) => {
+    const { result } = setup()
+    act(() => result.current.addTag('X'))
+    for (const key of ['Enter', 'Backspace']) {
+      const { event, preventDefault } = keyEvent(key, extra)
+      act(() => result.current.handleKeyDown(event))
+      expect(preventDefault).not.toHaveBeenCalled()
+    }
+    expect(result.current.segments).toHaveLength(1)
   })
 
   it('prevents Enter from adding a line break', () => {
