@@ -55,6 +55,16 @@ export const insertTag = (
 export const removeSegment = (segments: readonly Segment[], id: string): Segment[] =>
   normalize(segments.filter((segment) => segment.id !== id))
 
+/** Removes the last user-perceived character (an emoji or a letter with accents counts as one). */
+export const dropLastCharacter = (text: string): string => {
+  if (typeof Intl.Segmenter === 'function') {
+    const last = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)).at(-1)
+    return last ? text.slice(0, last.index) : text
+  }
+  // Older browsers without Intl.Segmenter: at least never split a surrogate pair.
+  return Array.from(text).slice(0, -1).join('')
+}
+
 /**
  * Backspace in an empty input: removes the last tag, or moves the last text
  * segment back into the input with its final character deleted.
@@ -66,7 +76,7 @@ export const backspace = (state: EditorState): EditorState => {
   const rest = state.segments.slice(0, -1)
   if (last.type === 'tag') return { segments: rest, inputText: state.inputText }
 
-  return { segments: rest, inputText: last.value.slice(0, -1) + state.inputText }
+  return { segments: rest, inputText: dropLastCharacter(last.value) + state.inputText }
 }
 
 /** The full value, including the text still being typed. */

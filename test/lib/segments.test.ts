@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import type { Segment } from '../../src/types'
-import { backspace, insertTag, normalize, removeSegment, toSegments, toTemplate } from '../../src/lib/segments'
+import { backspace, dropLastCharacter, insertTag, normalize, removeSegment, toSegments, toTemplate } from '../../src/lib/segments'
 
 const ids = () => {
   let n = 0
@@ -54,9 +54,39 @@ describe('backspace', () => {
     })
   })
 
+  it('moves back a text that ends in an emoji without breaking it', () => {
+    expect(backspace({ segments: [text('a', 'Go 🚀')], inputText: '' }).inputText).toBe('Go ')
+  })
+
   it('does nothing without segments', () => {
     const state = { segments: [], inputText: '' }
     expect(backspace(state)).toBe(state)
+  })
+})
+
+describe('dropLastCharacter', () => {
+  it('removes one plain character', () => {
+    expect(dropLastCharacter('Hello')).toBe('Hell')
+    expect(dropLastCharacter('')).toBe('')
+  })
+
+  it('removes a whole emoji, not half of its surrogate pair', () => {
+    expect(dropLastCharacter('Hi 😀')).toBe('Hi ')
+  })
+
+  it('removes a joined emoji and a letter with a combining accent as one character', () => {
+    expect(dropLastCharacter('a👨‍👩‍👧')).toBe('a')
+    expect(dropLastCharacter('ae\u0301')).toBe('a')
+  })
+
+  it('still keeps surrogate pairs whole without Intl.Segmenter', () => {
+    const original = Object.getOwnPropertyDescriptor(Intl, 'Segmenter')!
+    Object.defineProperty(Intl, 'Segmenter', { value: undefined, configurable: true })
+    try {
+      expect(dropLastCharacter('Hi 😀')).toBe('Hi ')
+    } finally {
+      Object.defineProperty(Intl, 'Segmenter', original)
+    }
   })
 })
 
