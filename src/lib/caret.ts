@@ -21,6 +21,12 @@ export const getSelectionOffsets = (element: HTMLElement): Selection | null => {
   }
 }
 
+/** True while the user has a range selected (e.g. dragged over committed text to copy it). */
+export const hasRangeSelection = (): boolean => {
+  const selection = window.getSelection()
+  return !!selection && selection.rangeCount > 0 && !selection.isCollapsed
+}
+
 /**
  * True when the element holds at most one text node and nothing else. Rich edits
  * (Ctrl+B, dropped HTML, some extensions) add elements that must not stay in the field.

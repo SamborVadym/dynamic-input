@@ -91,12 +91,44 @@ describe('DynamicInput', () => {
     expect(input).toHaveFocus()
   })
 
+  it('keeps a selection made over the field instead of collapsing it on click', async () => {
+    const { user, input } = setup()
+    await user.type(input, 'Hello')
+    await user.click(screen.getByRole('button', { name: 'React' }))
+    input.blur()
+    const field = input.parentElement as HTMLElement
+    window.getSelection()?.selectAllChildren(field)
+    fireEvent.click(field)
+    expect(input).not.toHaveFocus()
+    expect(window.getSelection()?.isCollapsed).toBe(false)
+  })
+
+  it('does not rewrite the span while an IME composes, only after the composition ends', () => {
+    const { input, value } = setup()
+    input.textContent = 'ni'
+    input.append(document.createElement('b'))
+    fireEvent.input(input, { isComposing: true })
+    expect(input.querySelector('b')).not.toBeNull()
+    expect(value()).toBe('ni')
+    fireEvent.compositionEnd(input)
+    expect(input.querySelector('b')).toBeNull()
+    expect(input.textContent).toBe('ni')
+  })
+
   it('shows the placeholder only while there are no segments', async () => {
     const { user, input } = setup()
     expect(input).toHaveAttribute('aria-placeholder', 'Type text here...')
     expect(input).toHaveAttribute('data-placeholder', 'Type text here...')
     await user.click(screen.getByRole('button', { name: 'React' }))
     expect(input).not.toHaveAttribute('aria-placeholder')
+    expect(input).not.toHaveAttribute('data-placeholder')
+  })
+
+  it('hides both placeholders once text is typed', async () => {
+    const { user, input } = setup()
+    await user.type(input, 'a')
+    expect(input).not.toHaveAttribute('aria-placeholder')
+    expect(input).not.toHaveAttribute('data-placeholder')
   })
 
   it('uses a custom placeholder', () => {

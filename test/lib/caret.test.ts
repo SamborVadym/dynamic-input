@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
 
 const editable = (text: string) => {
   const element = document.createElement('span')
@@ -157,5 +157,19 @@ describe('hasOnlyText', () => {
     expect(hasOnlyText(element)).toBe(false)
     element.replaceChildren(document.createTextNode('a'), document.createTextNode('b'))
     expect(hasOnlyText(element)).toBe(false)
+  })
+})
+
+describe('hasRangeSelection', () => {
+  it('is false without a selection or with a collapsed caret', () => {
+    expect(hasRangeSelection()).toBe(false)
+    setCaretOffset(editable('abc'), 1)
+    expect(hasRangeSelection()).toBe(false)
+  })
+
+  it('is true when text is selected', () => {
+    const element = editable('abc')
+    window.getSelection()?.selectAllChildren(element)
+    expect(hasRangeSelection()).toBe(true)
   })
 })
