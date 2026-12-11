@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CompositionEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, scrollRectIntoView, setCaretOffset } from '../lib/caret'
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CompositionEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, revealAnchor, scrollRectIntoView, setCaretOffset } from '../lib/caret'
 import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
 import { insertAt, sanitizeInput } from '../lib/text'
 import type { Segment } from '../types'
@@ -43,10 +43,7 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     if (cursor !== null) {
       // Tag inserted / removed, backspace, clear: show the spot right after the change
       // (e.g. the new tag) now, and once more after the browser has painted it.
-      const reveal = () => {
-        const rect = anchorRect(input)
-        if (rect) scrollRectIntoView(field, rect)
-      }
+      const reveal = () => revealAnchor(field, input)
       reveal()
       requestAnimationFrame(reveal)
     }
@@ -125,6 +122,9 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     commit(next, next.inputText.length - state.inputText.length)
   }
 
+  // Keeps focus and the caret in the text input when a tag button is pressed.
+  const keepInputFocus = (event: MouseEvent) => event.preventDefault()
+
   const clear = () => commit(EMPTY, 0)
 
   const focusInput = () => {
@@ -146,6 +146,7 @@ export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
     removeTag,
     clear,
     focusInput,
+    keepInputFocus,
     handleInput,
     handlePaste,
     handleKeyDown,

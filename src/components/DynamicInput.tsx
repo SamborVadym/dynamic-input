@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import { useDynamicInput } from '../hooks/useDynamicInput'
 import { DEFAULT_TAGS } from '../lib/tags'
 import type { Segment } from '../types'
@@ -8,9 +7,6 @@ type DynamicInputProps = {
   placeholder?: string
   onChange?: (value: Segment[]) => void
 }
-
-// Keeps focus and cursor position in the text input when a tag button is pressed.
-const keepInputFocus = (event: MouseEvent) => event.preventDefault()
 
 export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text here...', onChange }: DynamicInputProps) => {
   const {
@@ -22,6 +18,7 @@ export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text her
     removeTag,
     clear,
     focusInput,
+    keepInputFocus,
     fieldRef,
     handleInput,
     handlePaste,
