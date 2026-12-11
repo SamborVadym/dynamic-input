@@ -95,3 +95,9 @@ export const scrollRectIntoView = (container: HTMLElement, rect: DOMRect, margin
 /** Caret line position in content coordinates, independent of the current scroll. */
 export const caretLine = (container: HTMLElement, rect: DOMRect): number =>
   Math.round(rect.top - container.getBoundingClientRect().top + container.scrollTop)
+
+/** Scrolls the container to the spot where the editable span starts (e.g. a tag just inserted). */
+export const revealAnchor = (container: HTMLElement, element: HTMLElement, margin?: number): void => {
+  const rect = anchorRect(element)
+  if (rect) scrollRectIntoView(container, rect, margin)
+}

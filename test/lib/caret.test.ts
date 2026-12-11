@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
-import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
+import { anchorRect, caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, revealAnchor, scrollRectIntoView, setCaretOffset } from '../../src/lib/caret'
 
 const editable = (text: string) => {
   const element = document.createElement('span')
@@ -171,5 +171,23 @@ describe('hasRangeSelection', () => {
     const element = editable('abc')
     window.getSelection()?.selectAllChildren(element)
     expect(hasRangeSelection()).toBe(true)
+  })
+})
+
+describe('revealAnchor', () => {
+  const rectOf = (top: number, bottom: number) =>
+    ({ top, bottom, height: bottom - top, left: 0, right: 10, width: 10 }) as DOMRect
+
+  it('scrolls the container to the span, or does nothing when it has no box', () => {
+    const container = document.createElement('div')
+    const element = document.createElement('span')
+    container.append(element)
+    document.body.append(container)
+    container.getBoundingClientRect = () => rectOf(0, 100)
+    revealAnchor(container, element)
+    expect(container.scrollTop).toBe(0)
+    element.getClientRects = () => [rectOf(150, 170)] as unknown as DOMRectList
+    revealAnchor(container, element)
+    expect(container.scrollTop).toBe(86)
   })
 })
