@@ -1,6 +1,6 @@
 /** Caret helpers for a contentEditable element that holds plain text only. */
 
-export type Selection = { start: number; end: number }
+import type { SelectionOffsets } from '../types/caret'
 
 const offsetOf = (element: HTMLElement, node: Node, offset: number): number => {
   const range = document.createRange()
@@ -10,7 +10,7 @@ const offsetOf = (element: HTMLElement, node: Node, offset: number): number => {
 }
 
 /** Selection inside the element as text offsets, or null when it is elsewhere. */
-export const getSelectionOffsets = (element: HTMLElement): Selection | null => {
+export const getSelectionOffsets = (element: HTMLElement): SelectionOffsets | null => {
   const selection = window.getSelection()
   if (!selection || selection.rangeCount === 0) return null
   const range = selection.getRangeAt(0)

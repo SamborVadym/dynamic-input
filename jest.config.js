@@ -20,7 +20,7 @@ export default {
     '\\.css$': '<rootDir>/test/styleMock.ts',
   },
   restoreMocks: true,
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx'],
+  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx', '!src/types/**'],
   coverageReporters: ['text', 'text-summary', 'lcov'],
   coverageThreshold: {
     global: { statements: 95, branches: 95, functions: 95, lines: 95 },
