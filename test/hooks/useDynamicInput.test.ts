@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals'
 import { act, renderHook } from '@testing-library/react'
 import type { ClipboardEvent, FormEvent, KeyboardEvent } from 'react'
 import { toTemplate } from '../../src/lib/segments'
-import type { Segment } from '../../src/types'
+import type { Segment } from '../../src/types/segment'
 import { useDynamicInput } from '../../src/hooks/useDynamicInput'
 
 // Without a rendered element the hook treats the caret as being at the end of the typed text.

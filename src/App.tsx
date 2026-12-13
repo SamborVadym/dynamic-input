@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DynamicInput } from './components/DynamicInput'
 import { toTemplate } from './lib/segments'
-import type { Segment } from './types'
+import type { Segment } from './types/segment'
 
 export const App = () => {
   const [value, setValue] = useState<Segment[]>([])

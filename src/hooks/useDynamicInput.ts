@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CompositionEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import { caretLine, caretRect, getSelectionOffsets, hasOnlyText, hasRangeSelection, revealAnchor, scrollRectIntoView, setCaretOffset } from '../lib/caret'
-import { backspace, insertTag, removeSegment, toSegments, type EditorState } from '../lib/segments'
+import { backspace, insertTag, removeSegment, toSegments } from '../lib/segments'
 import { insertAt, sanitizeInput } from '../lib/text'
-import type { Segment } from '../types'
+import type { EditorState, SegmentsChangeHandler } from '../types/segment'
 
 const EMPTY: EditorState = { segments: [], inputText: '' }
 
@@ -11,7 +11,7 @@ const EMPTY: EditorState = { segments: [], inputText: '' }
  * The text being typed lives in an inline contentEditable span, so it flows
  * and wraps right after the tags exactly like committed text.
  */
-export const useDynamicInput = (onChange?: (value: Segment[]) => void) => {
+export const useDynamicInput = (onChange?: SegmentsChangeHandler) => {
   const [state, setState] = useState<EditorState>(EMPTY)
   const inputRef = useRef<HTMLSpanElement>(null)
   const fieldRef = useRef<HTMLDivElement>(null)

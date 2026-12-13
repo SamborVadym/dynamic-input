@@ -1,6 +1,4 @@
-import type { Segment } from '../types'
-
-export type CreateId = () => string
+import type { CreateId, EditorState, Segment } from '../types/segment'
 
 let counter = 0
 
@@ -21,11 +19,6 @@ export const normalize = (segments: readonly Segment[]): Segment[] =>
     acc.push(segment)
     return acc
   }, [])
-
-export type EditorState = {
-  segments: Segment[]
-  inputText: string
-}
 
 /**
  * Inserts a tag at the cursor position of the current input text.

@@ -4,7 +4,7 @@ import { describe, expect, it, jest } from '@jest/globals'
 import { App } from '../../src/App'
 import { getSelectionOffsets } from '../../src/lib/caret'
 import { toTemplate } from '../../src/lib/segments'
-import type { Segment } from '../../src/types'
+import type { Segment } from '../../src/types/segment'
 import { DynamicInput } from '../../src/components/DynamicInput'
 
 const setup = () => {

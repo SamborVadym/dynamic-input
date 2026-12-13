@@ -1,11 +1,11 @@
 import { useDynamicInput } from '../hooks/useDynamicInput'
 import { DEFAULT_TAGS } from '../lib/tags'
-import type { Segment } from '../types'
+import type { SegmentsChangeHandler } from '../types/segment'
 
 type DynamicInputProps = {
   tags?: readonly string[]
   placeholder?: string
-  onChange?: (value: Segment[]) => void
+  onChange?: SegmentsChangeHandler
 }
 
 export const DynamicInput = ({ tags = DEFAULT_TAGS, placeholder = 'Type text here...', onChange }: DynamicInputProps) => {

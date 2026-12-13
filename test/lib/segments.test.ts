@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import type { Segment } from '../../src/types'
+import type { Segment } from '../../src/types/segment'
 import { backspace, dropLastCharacter, insertTag, normalize, removeSegment, toSegments, toTemplate } from '../../src/lib/segments'
 
 const ids = () => {
