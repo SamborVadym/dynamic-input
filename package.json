@@ -40,5 +40,10 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.2"
+  },
+  "overrides": {
+    "glob": "14.0.7",
+    "minimatch": "11.0.10",
+    "parse5": "8.1.1"
   }
 }
